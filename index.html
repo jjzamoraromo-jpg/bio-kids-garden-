@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bio Kids Garden - PRO Edition V7</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* ==================== SISTEMA DE DISEÑO PRO ==================== */
+        :root {
+            --primary: #4CAF50; --primary-dark: #2E7D32; --secondary: #29B6F6;
+            --accent: #FFCA28; --danger: #EF5350; --surface: #FFFFFF;
+            --bg-dark: #121212; --bg-light: #F5F7FA; --text-main: #263238; --text-muted: #78909C;
+            --glass-bg: rgba(255, 255, 255, 0.7); --glass-border: rgba(255, 255, 255, 0.5);
+            --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --shadow-hard: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg-dark); display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+
+        .device-mockup {
+            width: 100%; max-width: 414px; height: 100%; background: var(--bg-light);
+            position: relative; display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 0 60px rgba(0,0,0,0.6);
+        }
+        @media (min-width: 415px) { .device-mockup { height: 90vh; border-radius: 40px; border: 14px solid #222; } }
+
+        .glass-panel { background: var(--glass-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--glass-border); border-radius: 24px; box-shadow: var(--shadow-soft); }
+
+        .header { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; z-index: 50; position: absolute; top: 0; width: 100%;}
+        .brand { font-weight: 900; color: var(--primary-dark); font-size: 1.4rem; text-shadow: 0 2px 4px rgba(0,0,0,0.05);}
+        .score-badge { background: linear-gradient(135deg, #FFD54F, #FFCA28); color: #B06A00; padding: 6px 16px; border-radius: 20px; font-weight: 900; z-index: 100; box-shadow: 0 4px 10px rgba(255, 202, 40, 0.3);}
+        
+        .screen { position: absolute; width: 100%; height: 100%; display: none; flex-direction: column; overflow-y: auto; padding-top: 70px; padding-bottom: 100px; background: var(--bg-light); animation: fadeScale 0.4s cubic-bezier(0.16, 1, 0.3, 1); z-index: 10;}
+        .screen.active { display: flex; }
+        @keyframes fadeScale { from { opacity: 0; transform: scale(0.98) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+        .btn { border: none; border-radius: 20px; padding: 16px; font-weight: 900; font-size: 1.1rem; cursor: pointer; transition: 0.2s; width: 100%; display: flex; justify-content: center; align-items: center; gap: 10px;}
+        .btn:active { transform: scale(0.95); }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; box-shadow: 0 8px 20px rgba(76, 175, 80, 0.3);}
+        .btn-accent { background: linear-gradient(135deg, #FFD54F, #FFA000); color: white; box-shadow: 0 8px 20px rgba(255, 193, 7, 0.3);}
+
+        /* ==================== VISTA: ONBOARDING ==================== */
+        #view-onboarding { background: linear-gradient(135deg, #A5D6A7, #2E7D32); padding: 24px; z-index: 200; padding-top: 40px;}
+        .seed-catalog { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 20px;}
+        .seed-card { background: rgba(255,255,255,0.95); border-radius: 24px; padding: 20px; display: flex; align-items: center; gap: 20px; cursor: pointer; transition: 0.3s; box-shadow: var(--shadow-hard);}
+        .seed-card:active { transform: scale(0.95); }
+        .seed-card .icon-wrapper { background: #F1F8E9; width: 70px; height: 70px; border-radius: 20px; display: flex; justify-content: center; align-items: center; font-size: 40px; }
+        .seed-card h3 { color: var(--primary-dark); font-size: 1.3rem; margin-bottom: 4px;}
+        .seed-card p { font-size: 0.85rem; color: var(--text-muted); font-weight: 600;}
+
+        /* ==================== VISTA: HOME (FÍSICA CORREGIDA) ==================== */
+        #view-home { padding-top: 0; background: linear-gradient(180deg, #E1F5FE 0%, #B3E5FC 40%, #8BC34A 40%, #689F38 100%); transition: background 0.8s ease; }
+        #acc-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; background-size: cover; background-position: center; transition: 0.5s; pointer-events: none;}
+        
+        /* Contenedor Flex para que la burbuja no flote sobre la planta */
+        .plant-stage { margin-top: 75px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; z-index: 10; min-height: 280px;}
+        
+        .bubble { position: relative; background: var(--surface); padding: 12px 24px; border-radius: 30px; font-weight: 900; color: var(--text-main); box-shadow: var(--shadow-hard); margin-bottom: 25px; text-align: center; max-width: 85%; z-index: 20;}
+        .bubble::after { content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); border-width: 10px 10px 0; border-style: solid; border-color: var(--surface) transparent transparent transparent; }
+        
+        /* SISTEMA Z-INDEX Y TAMAÑO "TERRACOTA" */
+        .avatar-wrapper { position: relative; width: 100%; height: 160px; display: flex; justify-content: center; align-items: flex-end; padding-bottom: 10px;}
+        .layer-plant { position: absolute; bottom: 40px; font-size: 105px; z-index: 10; transition: 0.4s; text-align: center; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.15));}
+        .layer-pot { position: absolute; bottom: 0px; font-size: 90px; z-index: 20; filter: drop-shadow(0 15px 20px rgba(0,0,0,0.3)); text-align: center;}
+        .layer-faces { position: absolute; bottom: 85px; font-size: 40px; z-index: 30; pointer-events: none; text-align: center; transition: 0.3s;}
+        .layer-hat { position: absolute; bottom: 135px; font-size: 60px; z-index: 40; pointer-events: none; text-align: center; transition: 0.3s;}
+
+        .telemetry-dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 24px; z-index: 10; position: relative;}
+        .stat-box { padding: 16px; display: flex; flex-direction: column; align-items: center; text-align: center; border: 1px solid rgba(255,255,255,0.8);}
+        .stat-val { font-size: 1.8rem; font-weight: 900; color: var(--primary-dark); line-height: 1.2;}
+        .stat-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 900; text-transform: uppercase;}
+        .stat-sub { font-size: 0.65rem; color: var(--text-muted); font-weight: 600; margin-top: 4px;}
+
+        /* ==================== VISTAS RESTANTES ==================== */
+        #view-care { padding: 90px 24px 24px 24px; background: #F3E5F5; }
+        .logic-panel { border: 2px dashed #BA68C8; margin-top: 24px; background: rgba(255,255,255,0.8); }
+
+        #view-learn { padding: 90px 24px 24px 24px; }
+        .course-card { padding: 20px; margin-bottom: 16px; display: flex; gap: 16px; cursor: pointer; transition: 0.2s;}
+        .course-card.locked { opacity: 0.5; filter: grayscale(1); pointer-events: none; }
+        .course-card.done { border: 2px solid var(--primary); background: #F1F8E9;}
+
+        /* TIENDA RESPONSIVA */
+        #view-store { padding: 90px 24px 24px 24px; }
+        .store-nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 20px; }
+        .cat-chip { background: white; padding: 10px 16px; border-radius: 20px; font-weight: 800; color: var(--text-muted); cursor: pointer; box-shadow: var(--shadow-soft); border: 2px solid transparent; flex-grow: 1; text-align: center; font-size: 0.85rem;}
+        .cat-chip.active { background: #E8F5E9; color: var(--primary-dark); border-color: var(--primary); }
+        
+        .store-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; display: none; animation: fadeScale 0.3s;}
+        .store-grid.active { display: grid; }
+        .store-item { padding: 16px; text-align: center; display: flex; flex-direction: column; justify-content: space-between; border: 2px solid transparent;}
+        .store-item.equipped { border-color: var(--primary); background: #F1F8E9;}
+        .store-icon { font-size: 50px; margin-bottom: 12px; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.1)); height: 60px; display:flex; justify-content:center; align-items:center;}
+
+        /* ==================== TUTORIAL MODAL ==================== */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-box { background: white; width: 85%; max-width: 350px; border-radius: 24px; padding: 24px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3); animation: fadeScale 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .modal-icon { font-size: 60px; margin-bottom: 10px; }
+        .modal-title { font-size: 1.4rem; font-weight: 900; color: var(--primary-dark); margin-bottom: 10px; }
+        .modal-text { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; font-weight: 700;}
+
+        /* ==================== NAVBAR Y TOAST ==================== */
+        .bottom-nav { position: absolute; bottom: 0; width: 100%; height: 85px; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); display: flex; justify-content: space-around; align-items: center; border-radius: 35px 35px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.08); z-index: 100; padding-bottom: 10px;}
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #B0BEC5; font-size: 0.7rem; font-weight: 900; cursor: pointer; transition: 0.3s; width: 65px; }
+        .nav-item.active { color: var(--primary-dark); transform: translateY(-4px); }
+        .nav-icon { font-size: 26px; margin-bottom: 4px; transition: 0.3s;}
+        .nav-item.active .nav-icon { transform: scale(1.1); }
+        
+        .fab { background: linear-gradient(135deg, var(--secondary), #0288D1); width: 70px; height: 70px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; color: white; transform: translateY(-25px); border: 8px solid var(--bg-light); box-shadow: 0 10px 25px rgba(3, 169, 244, 0.4); cursor: pointer; transition: 0.2s; z-index: 110;}
+        .fab:active { transform: translateY(-20px) scale(0.92); }
+
+        .toast-container { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); z-index: 300; display: flex; flex-direction: column; gap: 10px; width: 90%; pointer-events: none;}
+        .toast { background: var(--text-main); color: white; padding: 14px 24px; border-radius: 20px; font-weight: 800; font-size: 1rem; box-shadow: 0 15px 35px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 12px; animation: toastIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), toastOut 0.4s 2.6s forwards; }
+        @keyframes toastIn { from { opacity: 0; transform: translateY(-20px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes toastOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.9); } }
+    </style>
+</head>
+<body>
+
+<div class="device-mockup">
+    <div id="acc-bg"></div>
+    <div class="toast-container" id="toast-box"></div>
+
+    <header class="header" id="main-header" style="display: none;">
+        <div class="brand">🌿 BioKids</div>
+        <div class="score-badge" id="ui-gems">💎 0</div>
+    </header>
+
+    <div class="screen active" id="view-onboarding" style="display: flex;">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <div style="font-size: 60px; margin-bottom: 10px; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.2));">🌱</div>
+            <h1 style="color: white; font-weight: 900; font-size: 2.2rem;">BioKids Garden</h1>
+            <p style="color: rgba(255,255,255,0.9); font-weight: 800;">Elige tu especie botánica</p>
+        </div>
+        <div class="seed-catalog" id="catalog-list"></div>
+    </div>
+
+    <main class="screen" id="view-home">
+        <div class="plant-stage">
+            <div class="bubble" id="ui-msg">Conectando con ESP32...</div>
+            
+            <div class="avatar-wrapper">
+                <div class="layer-plant" id="ui-avatar">🌰</div> <div class="layer-pot" id="acc-pot"></div> <div class="layer-faces" id="acc-faces"></div> <div class="layer-hat" id="acc-hat"></div>
+            </div>
+        </div>
+
+        <div class="telemetry-dashboard">
+            <div class="glass-panel stat-box">
+                <div class="stat-label">Humedad Suelo</div>
+                <div class="stat-val" id="ui-hum">--%</div>
+                <div class="stat-sub" id="ui-hum-ideal">Ideal: --</div>
+            </div>
+            <div class="glass-panel stat-box">
+                <div class="stat-label">Desarrollo</div>
+                <div class="stat-val" id="ui-age">--</div>
+                <div class="stat-sub" id="ui-stage">Fase: --</div>
+            </div>
+        </div>
+        
+        <div style="padding: 0 24px; position: relative; z-index: 10;">
+            <button class="btn" style="background: rgba(255,255,255,0.8); color: var(--text-main);" onclick="App.simulateDay()">⏳ Avanzar 1 Día (Dev)</button>
+        </div>
+    </main>
+
+    <main class="screen" id="view-care">
+        <h2 style="color: #6A1B9A; font-weight: 900; margin-bottom: 20px; font-size: 2rem;">Laboratorio</h2>
+        <button class="btn btn-primary" style="padding: 24px; font-size: 1.4rem; border-radius: 24px;" onclick="App.waterPlant()">
+            <span style="font-size: 36px;">🚿</span> Regar Planta
+        </button>
+        
+        <div class="glass-panel logic-panel" style="padding: 24px;">
+            <h3 style="color: var(--text-main); margin-bottom: 12px; display: flex; align-items: center; gap: 10px;">🤖 Cerebro ESP32</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px; font-weight: 700;">Regar si la humedad baja de:</p>
+            <input type="range" id="logic-slider" min="10" max="90" value="40" style="width: 100%; margin-bottom: 16px; accent-color: #BA68C8;" oninput="document.getElementById('logic-val').innerText = this.value">
+            <div style="text-align:center; font-weight:900; margin-bottom:20px; font-size: 1.5rem; color: #8E24AA;"><span id="logic-val">40</span>%</div>
+            <button class="btn" style="background: #AB47BC; color: white;" onclick="App.toast('💻 Rutina subida al microcontrolador', '🤖')">Flashear Código</button>
+        </div>
+    </main>
+
+    <main class="screen" id="view-learn">
+        <h2 style="color: var(--primary-dark); font-weight: 900; margin-bottom: 5px; font-size: 2rem;">Academia</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px; font-weight: 700;">Avanza días para desbloquear.</p>
+        <div id="course-list"></div>
+    </main>
+
+    <main class="screen" id="view-store">
+        <h2 style="color: #F57C00; font-weight: 900; margin-bottom: 5px; font-size: 2rem;">Boutique</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px; font-weight: 700;">Haz tu planta única en el mundo.</p>
+        
+        <div class="store-nav" id="store-nav">
+            <div class="cat-chip active" onclick="App.switchStoreCat('pot')">Macetas</div>
+            <div class="cat-chip" onclick="App.switchStoreCat('faces')">Caritas</div>
+            <div class="cat-chip" onclick="App.switchStoreCat('hat')">Gorros</div>
+            <div class="cat-chip" onclick="App.switchStoreCat('bg')">Fondos</div>
+        </div>
+
+        <div id="store-content-area"></div>
+    </main>
+
+    <nav class="bottom-nav" id="main-nav" style="display: none;">
+        <div class="nav-item active" onclick="App.nav('home')" data-target="home"><div class="nav-icon">🏠</div>Inicio</div>
+        <div class="nav-item" onclick="App.nav('learn')" data-target="learn"><div class="nav-icon">📖</div>Aprender</div>
+        <div class="fab" onclick="App.nav('care')">🚿</div>
+        <div class="nav-item" onclick="App.nav('store')" data-target="store"><div class="nav-icon">🛍️</div>Tienda</div>
+        <div class="nav-item" onclick="App.resetData()"><div class="nav-icon">⚠️</div>Reset</div>
+    </nav>
+
+    <div class="overlay" id="tutorial-modal">
+        <div class="modal-box">
+            <div class="modal-icon" id="tut-icon">✨</div>
+            <h2 class="modal-title" id="tut-title">Título</h2>
+            <p class="modal-text" id="tut-desc">Descripción</p>
+            <button class="btn btn-primary" onclick="App.closeTutorial()">¡Entendido!</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// MEGA-BASE DE DATOS BOTÁNICA Y TIENDA
+// ==========================================
+const DB = {
+    plants: {
+        girasol: { name: 'Girasol', min: 60, max: 90, desc: 'Amante del agua.', icon: '🌻', emojis: ['🌰', '🌱', '🌿', '🌾', '🌻', '🌻☀️'], days: [0, 2, 5, 8, 12, 16], phaseNames: ['Semilla', 'Brote', 'Tallo', 'Botón', 'Flor', 'Radiante'] },
+        cactus: { name: 'Cactus', min: 15, max: 40, desc: 'Desértico.', icon: '🌵', emojis: ['🌰', '🪴', '🌵', '🌵', '🌵🌸', '🌵🌺', '🌵👑'], days: [0, 3, 7, 12, 18, 25, 35], phaseNames: ['Semilla', 'Raíz', 'Bebé', 'Joven', 'Botón', 'Flor', 'Rey'] },
+        fresa: { name: 'Fresa', min: 50, max: 80, desc: 'Humedad constante.', icon: '🍓', emojis: ['🌰', '🌱', '🌿', '🌿🍓', '🍓', '🍓🍓', '🧺🍓'], days: [0, 2, 6, 10, 15, 20, 28], phaseNames: ['Semilla', 'Brote', 'Hojas', 'Flor', 'Fruto Verde', 'Madura', 'Cosecha'] },
+        tulipan: { name: 'Tulipán', min: 45, max: 75, desc: 'Elegante.', icon: '🌷', emojis: ['🌰', '🌱', '🌿', '🌷', '🌷', '💐'], days: [0, 3, 7, 11, 15, 22], phaseNames: ['Bulbo', 'Brote', 'Tallo', 'Botón', 'Flor', 'Ramo'] },
+        teresita: { name: 'Teresita', min: 40, max: 70, desc: 'Muy resistente.', icon: '🌸', emojis: ['🌰', '🌱', '🌿', '🌿🌸', '🌸', '🌺'], days: [0, 2, 5, 9, 14, 20], phaseNames: ['Semilla', 'Brote', 'Hojas', 'Primer Flor', 'Florida', 'Arbusto'] }
+    },
+    store: {
+        pot: [
+            { id: 'p1', type: 'pot', icon: '🪣', name: 'Cubeta', price: 0, css: '🪣' },
+            { id: 'p2', type: 'pot', icon: '🪴', name: 'Terracota', price: 100, css: '🪴' },
+            { id: 'p3', type: 'pot', icon: '📦', name: 'Caja Eco', price: 150, css: '📦' },
+            { id: 'p4', type: 'pot', icon: '☕', name: 'Taza', price: 200, css: '☕' }
+        ],
+        faces: [
+            { id: 'f0', type: 'faces', icon: '❌', name: 'Ninguna', price: 0, css: '' },
+            { id: 'f1', type: 'faces', icon: '😃', name: 'Feliz', price: 50, css: '😃' },
+            { id: 'f2', type: 'faces', icon: '😎', name: 'Cool', price: 100, css: '😎' },
+            { id: 'f3', type: 'faces', icon: '🤓', name: 'Nerd', price: 150, css: '🤓' },
+            { id: 'f4', type: 'faces', icon: '🤪', name: 'Loco', price: 200, css: '🤪' },
+            { id: 'f5', type: 'faces', icon: '🥺', name: 'Tierno', price: 250, css: '🥺' }
+        ],
+        hat: [
+            { id: 'h0', type: 'hat', icon: '❌', name: 'Sin Gorro', price: 0, css: '' },
+            { id: 'h1', type: 'hat', icon: '🧢', name: 'Gorra', price: 150, css: '🧢' },
+            { id: 'h2', type: 'hat', icon: '🤠', name: 'Vaquero', price: 250, css: '🤠' },
+            { id: 'h3', type: 'hat', icon: '👑', name: 'Corona', price: 500, css: '👑' }
+        ],
+        bg: [
+            { id: 'b0', type: 'bg', icon: '☁️', name: 'Clásico', price: 0, css: 'none' },
+            { id: 'b1', type: 'bg', icon: '🌌', name: 'Galaxia', price: 300, css: 'url("https://www.transparenttextures.com/patterns/stardust.png")' },
+            { id: 'b2', type: 'bg', icon: '🌅', name: 'Atardecer', price: 250, css: 'linear-gradient(180deg, #FF9A9E 0%, #FECFEF 100%)' },
+            { id: 'b3', type: 'bg', icon: '🌲', name: 'Bosque', price: 350, css: 'linear-gradient(180deg, #13547A 0%, #80D0C7 100%)' }
+        ]
+    },
+    quizzes: [
+        { id: 1, unlockDay: 0, icon: '☀️', title: 'Energía Solar', reward: 50 },
+        { id: 2, unlockDay: 2, icon: '💦', title: 'Agua y Raíces', reward: 100 },
+        { id: 3, unlockDay: 4, icon: '⚡', title: 'Sensores IoT', reward: 150 }
+    ],
+    tutorials: {
+        home: { icon: '🏠', title: '¡Tu Jardín!', desc: 'Aquí vive tu planta. Revísala cada día y cuida la humedad.' },
+        care: { icon: '🧪', title: '¡Laboratorio!', desc: 'Enciende la bomba de agua o programa a tu asistente robótico.' },
+        learn: { icon: '📖', title: '¡Academia!', desc: 'Aprende botánica, avanza días y gana gemas completando lecciones.' },
+        store: { icon: '🛍️', title: '¡Boutique!', desc: 'Haz única a tu planta. Compra macetas, caritas divertidas o fondos.' }
+    }
+};
+
+const App = {
+    state: {
+        initialized: false, gems: 300, seed: null, age: 0, stage: 0, hum: 0,
+        inventory: ['p1', 'f0', 'h0', 'b0'], 
+        equipped: { pot: '🪣', faces: '', hat: '', bg: 'none' },
+        tutorialsSeen: {}
+    },
+    currentView: 'home',
+
+    init: function() {
+        const saved = localStorage.getItem('bioKidsV7');
+        if (saved) this.state = { ...this.state, ...JSON.parse(saved) };
+        
+        this.renderCatalog();
+        if (this.state.initialized) {
+            document.getElementById('view-onboarding').style.display = 'none';
+            document.getElementById('main-header').style.display = 'flex';
+            document.getElementById('main-nav').style.display = 'flex';
+            this.buildStore();
+            this.updateUI();
+            this.nav('home');
+        }
+    },
+
+    save: () => localStorage.setItem('bioKidsV7', JSON.stringify(App.state)),
+    resetData: () => { if(confirm("¿Borrar progreso?")) { localStorage.removeItem('bioKidsV7'); location.reload(); } },
+
+    renderCatalog: function() {
+        let cat = document.getElementById('catalog-list');
+        cat.innerHTML = '';
+        for(let key in DB.plants) {
+            let p = DB.plants[key];
+            cat.innerHTML += `<div class="seed-card" onclick="App.selectSeed('${key}')">
+                <div class="icon-wrapper">${p.icon}</div>
+                <div><h3>${p.name}</h3><p>${p.desc}</p></div>
+            </div>`;
+        }
+    },
+
+    selectSeed: function(type) {
+        this.state.initialized = true;
+        this.state.seed = type;
+        this.state.hum = DB.plants[type].min + 20;
+        this.save(); location.reload();
+    },
+
+    nav: function(viewId) {
+        this.currentView = viewId;
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('view-' + viewId).classList.add('active');
+        let tNav = document.querySelector(`.nav-item[data-target="${viewId}"]`);
+        if(tNav) tNav.classList.add('active');
+
+        // Lógica del Tutorial
+        if (DB.tutorials[viewId] && !this.state.tutorialsSeen[viewId]) {
+            this.showTutorial(viewId);
+        }
+    },
+
+    showTutorial: function(viewId) {
+        let tut = DB.tutorials[viewId];
+        document.getElementById('tut-icon').innerText = tut.icon;
+        document.getElementById('tut-title').innerText = tut.title;
+        document.getElementById('tut-desc').innerText = tut.desc;
+        document.getElementById('tutorial-modal').style.display = 'flex';
+    },
+
+    closeTutorial: function() {
+        document.getElementById('tutorial-modal').style.display = 'none';
+        this.state.tutorialsSeen[this.currentView] = true;
+        this.save();
+    },
+
+    updateUI: function() {
+        let s = this.state; let p = DB.plants[s.seed];
+        
+        document.getElementById('ui-gems').innerText = `💎 ${s.gems}`;
+        document.getElementById('ui-hum').innerText = `${Math.round(s.hum)}%`;
+        document.getElementById('ui-age').innerText = `${s.age}`;
+        document.getElementById('ui-hum-ideal').innerText = `Rango: ${p.min}% - ${p.max}%`;
+        document.getElementById('ui-stage').innerText = p.phaseNames[s.stage];
+
+        let msg = document.getElementById('ui-msg');
+        let avatar = document.getElementById('ui-avatar');
+        
+        if (s.hum < p.min) { msg.innerText = "¡Agua por favor! 🥀"; } 
+        else if (s.hum > p.max) { msg.innerText = "¡Saturación! 🤢"; } 
+        else { msg.innerText = "Humedad óptima ✨"; }
+
+        avatar.innerText = p.emojis[s.stage];
+        document.getElementById('acc-pot').innerText = s.equipped.pot;
+        document.getElementById('acc-faces').innerText = s.equipped.faces;
+        document.getElementById('acc-hat').innerText = s.equipped.hat;
+        document.getElementById('acc-bg').style.background = s.equipped.bg;
+
+        this.renderLearn();
+        this.save();
+    },
+
+    waterPlant: function() {
+        this.state.hum = Math.min(100, this.state.hum + 25);
+        this.toast("Bomba activada 🚿", "⚡");
+        document.getElementById('ui-avatar').style.transform = "translateY(-15px) scale(1.05)";
+        setTimeout(() => { document.getElementById('ui-avatar').style.transform = "none"; this.updateUI(); }, 400);
+    },
+
+    simulateDay: function() {
+        let s = this.state; let p = DB.plants[s.seed];
+        s.age++; s.hum = Math.max(0, s.hum - 15);
+        if (s.stage < (p.days.length - 1) && s.age >= p.days[s.stage + 1]) { 
+            s.stage++; this.state.gems += 150; this.toast(`¡Evolución! +150 Gemas`, "🌟");
+        }
+        this.updateUI();
+    },
+
+    renderLearn: function() {
+        let list = document.getElementById('course-list'); list.innerHTML = '';
+        DB.quizzes.forEach(q => {
+            let locked = this.state.age < q.unlockDay;
+            list.innerHTML += `<div class="glass-panel course-card ${locked?'locked':''}" onclick="App.toast('Lección en desarrollo', '🚧')">
+                <div style="font-size:36px; min-width: 60px; text-align:center;">${locked?'🔒':q.icon}</div>
+                <div><h3 style="color:var(--text-main); margin-bottom:4px;">${locked?'Bloqueado':q.title}</h3>
+                <p style="font-size:0.8rem; font-weight:800; color:var(--text-muted);">${locked?`Abre en día ${q.unlockDay}`:`Recompensa: 💎${q.reward}`}</p></div>
+            </div>`;
+        });
+    },
+
+    buildStore: function() {
+        let content = document.getElementById('store-content-area'); content.innerHTML = '';
+        let first = true;
+        for (let cat in DB.store) {
+            let gridHTML = `<div class="store-grid ${first ? 'active' : ''}" id="grid-${cat}">`; first = false;
+            DB.store[cat].forEach(item => {
+                gridHTML += `<div class="glass-panel store-item" id="item-${item.id}">
+                    <div class="store-icon">${item.icon}</div>
+                    <h4 style="font-size:0.9rem; margin-bottom:12px; color:var(--text-main); font-weight:800;">${item.name}</h4>
+                    <div id="btn-area-${item.id}"></div>
+                </div>`;
+            });
+            content.innerHTML += gridHTML + `</div>`;
+        }
+        this.refreshStoreBtns();
+    },
+
+    switchStoreCat: function(catId) {
+        document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+        event.target.classList.add('active');
+        document.querySelectorAll('.store-grid').forEach(g => g.classList.remove('active'));
+        document.getElementById(`grid-${catId}`).classList.add('active');
+    },
+
+    refreshStoreBtns: function() {
+        for (let cat in DB.store) {
+            DB.store[cat].forEach(item => {
+                let area = document.getElementById(`btn-area-${item.id}`); if(!area) return;
+                let owned = this.state.inventory.includes(item.id);
+                let equipped = this.state.equipped[item.type] === item.css;
+                let domItem = document.getElementById(`item-${item.id}`);
+                
+                if(equipped) {
+                    domItem.classList.add('equipped');
+                    area.innerHTML = `<button class="btn" style="background:#E8F5E9; color:var(--primary-dark); font-size:0.85rem; padding:10px;" disabled>Puesto</button>`;
+                } else if(owned) {
+                    domItem.classList.remove('equipped');
+                    area.innerHTML = `<button class="btn btn-primary" style="font-size:0.85rem; padding:10px;" onclick="App.equipItem('${cat}', '${item.id}')">Usar</button>`;
+                } else {
+                    domItem.classList.remove('equipped');
+                    area.innerHTML = `<button class="btn btn-accent" style="font-size:0.85rem; padding:10px;" onclick="App.buyItem('${cat}', '${item.id}')">💎 ${item.price}</button>`;
+                }
+            });
+        }
+    },
+
+    buyItem: function(cat, id) {
+        let item = DB.store[cat].find(i => i.id === id);
+        if (this.state.gems >= item.price) {
+            this.state.gems -= item.price;
+            this.state.inventory.push(id);
+            this.equipItem(cat, id);
+        } else { this.toast("Gemas insuficientes.", "⚠️"); }
+    },
+
+    equipItem: function(cat, id) {
+        let item = DB.store[cat].find(i => i.id === id);
+        this.state.equipped[item.type] = item.css;
+        this.updateUI(); this.refreshStoreBtns();
+    },
+
+    toast: function(msg, icon) {
+        let box = document.getElementById('toast-box');
+        let t = document.createElement('div'); t.className = 'toast';
+        t.innerHTML = `<span style="font-size:24px;">${icon}</span> ${msg}`;
+        box.appendChild(t); setTimeout(() => t.remove(), 3000);
+    }
+};
+
+window.onload = () => App.init();
+</script>
+</body>
+</html>
